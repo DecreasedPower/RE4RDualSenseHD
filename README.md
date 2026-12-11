@@ -13,7 +13,7 @@ HD vibration for weapon shots and reloads in the Windows version of Resident Evi
 
 ## Install and use
 
-The public [v0.3.2-test release](https://github.com/DecreasedPower/RE4RDualSenseHD/releases/tag/v0.3.2-test) supports the weapon bank; follow its [versioned instructions](https://github.com/DecreasedPower/RE4RDualSenseHD/blob/v0.3.2-test/README.md). The instructions below are for `0.4.0-test`, built from source.
+Download the expanded bank build from [v0.4.0-test](https://github.com/DecreasedPower/RE4RDualSenseHD/releases/tag/v0.4.0-test). For the previous weapon-bank-only build, see [v0.3.2-test and its instructions](https://github.com/DecreasedPower/RE4RDualSenseHD/blob/v0.3.2-test/README.md).
 
 1. Close the game and unpack `RE4-DualSense-HD-0.4.0-test.zip`. Copy the archive's `reframework` folder into the folder containing `re4.exe`. Keep `helper/` in the unpacked folder. Existing REFramework and DLSS files can stay in place.
 2. From the unpacked folder, open PowerShell and check the audio endpoint. Replace the example path with your installation:
@@ -47,7 +47,7 @@ To uninstall, close the game, stop the helper and remove `reframework/autorun/RE
 
 Мод добавляет HD-вибрацию выстрелов и перезарядки в Resident Evil 4 Remake на Windows, Steam build `22377325`. Обычный звук остаётся на выбранном устройстве вывода. [Мод адаптивных триггеров](https://github.com/DecreasedPower/RE4RDualSenseAdaptiveTriggers) можно использовать одновременно.
 
-Опубликованный [v0.3.2-test](https://github.com/DecreasedPower/RE4RDualSenseHD/releases/tag/v0.3.2-test) поддерживает оружейный банк. Инструкция ниже относится к `0.4.0-test`, который собирается из исходников.
+Сборка с расширенным банком — [v0.4.0-test](https://github.com/DecreasedPower/RE4RDualSenseHD/releases/tag/v0.4.0-test). Для предыдущей оружейной сборки есть [отдельная инструкция](https://github.com/DecreasedPower/RE4RDualSenseHD/blob/v0.3.2-test/README.md).
 
 1. Установи [REFramework для RE4](https://github.com/praydog/REFramework/releases) и [.NET 8 Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0). Подключи один DualSense по USB и настрой его устройство воспроизведения на **Quadraphonic / 4 канала, 48 кГц**. Оставь наушники или колонки устройством по умолчанию.
 2. Закрой игру. Распакуй `RE4-DualSense-HD-0.4.0-test.zip`, скопируй папку `reframework` в каталог с `re4.exe`, а `helper/` оставь в распакованной папке. Уже установленный REFramework и DLSS менять не нужно.
