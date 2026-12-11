@@ -1,0 +1,12 @@
+{
+  "pcRoot": null,
+  "pcSteamManifest": null,
+  "ps5Root": null,
+  "workspace": ".",
+  "toolsRoot": "local/tools",
+  "allowRuntimeHooks": false,
+  "allowInstallMod": false,
+  "allowControllerOutput": false,
+  "enablePs5Capture": false,
+  "controllerTransport": "usb"
+}

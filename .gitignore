@@ -1,0 +1,11 @@
+/config.local.json
+/artifacts/
+/local/
+/sdk/
+**/bin/
+**/obj/
+**/__pycache__/
+*.wav
+*.vsrc*
+*.pak
+*.pcap*
