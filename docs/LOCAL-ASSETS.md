@@ -22,10 +22,10 @@ python3.10 tools/pak_index.py --platform ps5
 python3.10 tools/export_wp4000_wave.py --ps5-library local/tools/vgmstream/libatrac9.so \
   --effect wp4000-shot --effect wp4000-reload-pull \
   --effect wp4000-reload-set --effect wp4000-reload-slide
-python3.10 tools/export_weapon_haptics.py --ps5-library local/tools/vgmstream/libatrac9.so
+python3.10 tools/export_weapon_haptics.py --ps5-library local/tools/vgmstream/libatrac9.so --expanded
 ```
 
-`artifacts/prototype/` contains the SG‑09 R shot and reload WAVs. Keep these WAVs together. `artifacts/weapon-haptics/` contains the additional WAVs and `weapon-haptics.json`. Keep the manifest and its WAVs together. Use Windows paths to both outputs in the full-bank `run` command in the [README](../README.md). For SG‑09 R only, omit `--arsenal` and the manifest path; add `--reload` if you also exported the reload WAVs.
+`artifacts/prototype/` contains the SG‑09 R shot and reload WAVs. Keep these WAVs together. `artifacts/weapon-haptics/` contains the additional WAVs and `expanded-haptics.json`. The adjacent coverage and source inventory files list exported streams and unresolved event bindings, including loops and custom durations. Omit `--expanded` to produce the original weapon-only manifest. Keep the chosen manifest and its WAVs together. Use Windows paths to both outputs in the full-bank `run` command in the [README](../README.md). For SG‑09 R only, omit `--arsenal` and the manifest path; add `--reload` if you also exported the reload WAVs.
 
 ## Build the Windows x64 release
 
@@ -46,4 +46,4 @@ The ZIP and SHA‑256 file go to `artifacts/release/`. Exported assets are exclu
 
 Для полного банка скачай исходники этого репозитория и используй свои локальные архивы Steam `22377325` и PS5 `PPSA07411 01.590.000`. В Linux/WSL x86‑64 с CPython 3.10 скопируй `config.example.json` в `config.local.json`, укажи пути `pcRoot` и `ps5Root` вне папки проекта. Для WSL используй пути вида `/mnt/c/...`. В примере выше замени `VGMS` на путь к исходникам vgmstream и выполни команды из раздела **Export the full bank**.
 
-Четыре WAV SG‑09 R из `artifacts/prototype/` оставь в одной папке. Манифест `weapon-haptics.json` оставь рядом с WAV из `artifacts/weapon-haptics/`. Подставь пути Windows к WAV выстрела и манифесту в команду `run … --arsenal` из [README](../README.md). Если нужен только SG‑09 R, опусти `--arsenal` и путь к манифесту; для его перезарядки укажи `--reload`.
+Четыре WAV SG‑09 R из `artifacts/prototype/` оставь в одной папке. Манифест `expanded-haptics.json` оставь рядом с WAV из `artifacts/weapon-haptics/`. Подставь пути Windows к WAV выстрела и манифесту в команду `run … --arsenal` из [README](../README.md). Если нужен только SG‑09 R, опусти `--arsenal` и путь к манифесту; для его перезарядки укажи `--reload`.

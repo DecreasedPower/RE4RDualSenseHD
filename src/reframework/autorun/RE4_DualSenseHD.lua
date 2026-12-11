@@ -1,4 +1,4 @@
--- Original weapon HD effects (Steam 22377325).
+-- Original HD effects (Steam 22377325).
 local prefix = "[RE4-DualSense/HD] "
 if reframework:get_game_name() ~= "re4" or sdk.get_tdb_version() ~= 71 then
     log.warn(prefix .. "inactive: unsupported game or TDB")
@@ -71,7 +71,8 @@ local function queue_effect(command)
         log.warn(prefix .. "HD request could not be written; legacy output kept")
         return false
     end
-    log.info(prefix .. (command:sub(1, 2) == "wp" and command or "wp4000 " .. command) .. " queued")
+    local bank_entry = command:match("^wp") or command:match("^event%-")
+    log.info(prefix .. (bank_entry and command or "wp4000 " .. command) .. " queued")
     return true
 end
 
@@ -134,7 +135,8 @@ local function tick()
     if shot_manager and now >= mute_until then finish_shot() end
     if now >= next_heartbeat then
         next_heartbeat = now + 0.25
-        local id, timestamp, capability = fs.read(folder .. "ready.txt"):match("^(%x+) (%d+) *(%a*)%s*$")
+        local heartbeat = fs.read(folder .. "ready.txt") or ""
+        local id, timestamp, capability = heartbeat:match("^(%x+) (%d+) *(%a*)%s*$")
         local age = timestamp and os.difftime(os.time(), tonumber(timestamp))
         local current = age and age >= 0 and age < 2 and id or nil
         if token ~= current then
@@ -143,8 +145,11 @@ local function tick()
             requests, catalog = {}, {}
             if token and capability == "arsenal" then
                 local list = fs.read(folder .. "weapon-catalog.txt") or ""
-                for command in list:gmatch("(wp%d%d%d%d%-%x%x%x%x%x%x%x%x)\n") do
-                    catalog[command] = true
+                for command in list:gmatch("[^\r\n]+") do
+                    if command:match("^wp%d%d%d%d%-%x%x%x%x%x%x%x%x$")
+                        or command:match("^event%-%x%x%x%x%x%x%x%x$") then
+                        catalog[command] = true
+                    end
                 end
             end
         end
@@ -170,6 +175,10 @@ sdk.hook(trigger, function(args)
     local command
     if arsenal_ready and weapon_id and weapon_id ~= 4000 then
         local key = string.format("wp%04d-%08x", weapon_id, event_id)
+        if catalog[key] then command = key end
+    end
+    if arsenal_ready and not command and not reload and event_id ~= shot_id and event_id ~= companion_id then
+        local key = string.format("event-%08x", event_id)
         if catalog[key] then command = key end
     end
     if not command and not reload and event_id ~= shot_id and event_id ~= companion_id then return end

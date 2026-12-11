@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = Path(__file__).resolve().parent
 RELEASE = ROOT / "artifacts" / "release"
-ARCHIVE = "RE4-DualSense-HD-0.3.2-test.zip"
+ARCHIVE = "RE4-DualSense-HD-0.4.0-test.zip"
 LUA_PATH = "reframework/autorun/RE4_DualSenseHD.lua"
 HELPER_FILES = (
     "RE4.DualSenseHD.exe",

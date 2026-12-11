@@ -24,7 +24,7 @@ try
     var effects = arsenal ? WeaponBank.Read(args[4]) : new Dictionary<string, WeaponEffect>();
     var catalog = string.Join('\n', effects.Keys) + "\n";
     if (arsenal)
-        Console.WriteLine($"Verified PS5 weapon bank: {effects.Count} events.");
+        Console.WriteLine($"Verified PS5 haptics bank: {effects.Count} events.");
     if (reload)
     {
         foreach (var (name, samples) in ShotWave.ReadReloads(ps5Wave!))
@@ -139,7 +139,9 @@ try
                     // Allow the original waveform and the WASAPI buffer to drain.
                     bridge.PlayFor(effect.DurationMs + 100, effect.ReplaceLegacy);
                     audio.Play(effect.Clips);
-                    Console.WriteLine($"{(command.StartsWith("wp", StringComparison.Ordinal) ? "" : "wp4000 ")}{command} accepted");
+                    var label = command is "shot" or "reload-pull" or "reload-set" or "reload-slide"
+                        ? $"wp4000 {command}" : command;
+                    Console.WriteLine($"{label} accepted");
                 }
                 else if (command == "stop")
                 {

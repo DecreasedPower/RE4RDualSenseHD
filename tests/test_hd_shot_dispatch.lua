@@ -207,5 +207,27 @@ fire(0xe1f2efb1)
 fire(0x7e1c63dc)
 assert(motor(0, 0.5) == 0.5, "failed HD request keeps the stock rifle pulse")
 fail_write = false
+
+ready, now, weapon = "abcd14 1003 arsenal\n", 2.25, 5000
+catalog = "event-b7aad47e\r\nevent-beca542d\r\nevent-7e1c63dc\r\njunk-event-aaaaaaaa\r\n"
+frame()
+previous_writes = #writes
+fire(0xb7aad47e, 1)
+fire(0xb7aad47e, nil, 1)
+fire(0xaaaaaaaa)
+fire(0x7e1c63dc)
+assert(#writes == previous_writes, "reject unverified routes, malformed entries and shot companions")
+fire(0xb7aad47e)
+assert(writes[previous_writes + 1] == "event-b7aad47e", "parry is routed by event ID")
+assert(motor(0, 0.35) == 0.35, "common effects leave standalone motor writes intact")
+weapon = 4100
+frame()
+fire(0xbeca542d)
+assert(writes[previous_writes + 2] == "event-beca542d", "the equipped firearm does not gate knife events")
+ready, now = nil, 2.50
+frame()
+previous_writes = #writes
+fire(0xb7aad47e)
+assert(#writes == previous_writes, "missing helper heartbeat disables common events")
 reset()
-print("PASS: SG-09 R pairing, rifle pairing, weapon routing and bounded burst dispatch")
+print("PASS: weapon pairing, common event routing, and bounded burst dispatch")

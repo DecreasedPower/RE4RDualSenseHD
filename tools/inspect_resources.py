@@ -20,7 +20,7 @@ MAX_BYTES = 2 * 1024 * 1024
 
 
 def decode_entry(source, entry):
-    if entry.encryption or entry.compression not in (0, 1):
+    if entry.encryption or entry.compression not in (0, 1, 2):
         raise ValueError(f"{entry.combined_hash:016x}: unsupported or encrypted payload")
     if max(entry.compressed_size, entry.decompressed_size) > MAX_BYTES:
         raise ValueError(f"{entry.combined_hash:016x}: payload exceeds the 2 MiB probe limit")
@@ -30,6 +30,18 @@ def decode_entry(source, entry):
         raise ValueError("short payload")
     if entry.compression == 0:
         payload = packed
+    elif entry.compression == 2:
+        import zstandard
+
+        try:
+            size = zstandard.frame_content_size(packed)
+            if size != zstandard.CONTENTSIZE_UNKNOWN and size != entry.decompressed_size:
+                raise ValueError("Zstandard frame length differs from the index")
+            decoder = zstandard.ZstdDecompressor(max_window_size=MAX_BYTES)
+            payload = decoder.decompress(packed, max_output_size=entry.decompressed_size + 1,
+                                         allow_extra_data=False)
+        except zstandard.ZstdError as error:
+            raise ValueError("invalid or oversized Zstandard payload") from error
     else:
         for window_bits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
             try:

@@ -14,15 +14,22 @@ import sys
 import wave
 
 from compare_haptics import atrac9_pcm
-from inspect_resources import decode_entry
+from inspect_resources import decode_entry, riff_chunks
 from inventory import PC_ARCHIVE, PS5_ARCHIVE, WORKSPACE, load_config, output_dir, write_report
 from pak_index import read_archive
 
 
 TABLE = re.compile(r"(_[^/]+/haptics/weapon/(wp\d{4})/\2soundvibrationdefineinfolistdata\.user\.2)")
 STREAM = re.compile(r"streaming/_[^/]+/haptics/weapon/[^/]+/[a-z0-9_]+\.vsrc\.17")
+HD_STREAM = re.compile(r"streaming/_[^/]+/(?:haptics|appsystem/vibration)/.*\.vsrc\.17")
+EVENT_TABLE = re.compile(r"_[^/]+/(?:appsystem/character/.*/vibration/[^/]+soundvibrationdefineinfolistdata|"
+                         r"appsystem/vibration/.*/[^/]+_def|haptics/(?:vibhapticscommon|gacha/gachavibrationdefineinfolistdata))\.user\.2")
 ROW_TYPE = (0xea76e433, 0x2b8d2416)
 LIST_TYPE = (0x0e00ff0c, 0x89d0af5c)
+
+
+def is_weapon_asset(path):
+    return TABLE.fullmatch(path) or STREAM.fullmatch(path)
 
 
 def parse_table(data):
@@ -64,14 +71,14 @@ def parse_table(data):
 
 
 class ArchiveAssets:
-    def __init__(self, path, root, archive_pattern, reader):
+    def __init__(self, path, root, archive_pattern, reader, select=is_weapon_asset):
         self.payloads = {}
         self.ambiguous = set()
         by_archive = defaultdict(list)
         with path.open(newline="", encoding="utf-8") as source:
             for row in csv.DictReader(source):
                 logical = row["path"].split("/", 2)[-1].lower()
-                if TABLE.fullmatch(logical) or STREAM.fullmatch(logical):
+                if select(logical):
                     by_archive[row["archive"]].append((logical, int(row["entry_hash"], 16)))
         for archive, references in by_archive.items():
             path = (root / archive).resolve(strict=True)
@@ -95,7 +102,7 @@ class ArchiveAssets:
 
 
 def same_stream(name, first, second):
-    if not STREAM.fullmatch(name):
+    if not HD_STREAM.fullmatch(name):
         return False
     a, b = first.find(b"RIFF"), second.find(b"RIFF")
     return a >= 0 and b >= 0 and first[a:] == second[b:]
@@ -163,9 +170,68 @@ def collect(pc, ps5, library, destination):
     return list(bank.values()), skipped
 
 
+def collect_common(pc, ps5, library, destination):
+    """Export known streams and enroll only unique, matched one-shot events."""
+    assets, skipped = {}, []
+    for path in sorted(filter(HD_STREAM.fullmatch, ps5.payloads)):
+        try:
+            payload = ps5.get(path)
+            offset = payload.index(b"RIFF")
+            chunks = dict(riff_chunks(payload, offset))
+            sampler = chunks.get(b"smpl", b"")
+            loop = len(sampler) >= 36 and struct.unpack_from("<I", sampler, 28)[0] > 0
+            assets[path] = {**export_wave(payload, library, destination), "loop": loop}
+        except (ValueError, KeyError, struct.error) as error:
+            skipped.append({"asset": path, "reason": str(error)})
+
+    definitions = defaultdict(set)
+    matched = set()
+    for path in sorted(set(pc.payloads) | set(ps5.payloads)):
+        if not (TABLE.fullmatch(path) or EVENT_TABLE.fullmatch(path)):
+            continue
+        rows = []
+        for platform in (pc, ps5):
+            try:
+                decoded = parse_table(platform.get(path))
+            except (KeyError, ValueError, struct.error):
+                decoded = []
+            rows.append(decoded)
+            for row in decoded:
+                definitions[row[0]].add(row)
+        if EVENT_TABLE.fullmatch(path) or "/wp5000/" in path:
+            matched.update(set(rows[0]).intersection(rows[1]))
+
+    events = []
+    for row in sorted(matched):
+        event, path, volume, mask, _, _, duration, _, ignore = row
+        if not path or ignore:
+            continue
+        key = f"event-{event:08x}"
+        asset = assets.get(f"streaming/{path}.17")
+        if event == 0x7e1c63dc:
+            reason = "shared weapon companion; already handled by weapon dispatch"
+        elif len(definitions[event]) != 1:
+            reason = "event ID has multiple definitions"
+        elif not asset:
+            reason = "no decoded PS5 stream"
+        elif mask != 0xffffffff or not math.isfinite(volume) or not -96 <= volume <= 12:
+            reason = "unsupported event parameters"
+        elif duration or asset["loop"] or "_loop" in path:
+            reason = "requires native duration or loop handling"
+        else:
+            clip = {key: asset[key] for key in ("file", "frames", "sha256")}
+            events.append({"command": key, "shot": False, "clips": [{**clip, "decibels": volume}],
+                           "sources": [path.rsplit("/", 1)[-1]]})
+            continue
+        skipped.append({"event": key, "source": path, "reason": reason})
+
+    return events, skipped, assets
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ps5-library", type=Path, required=True)
+    parser.add_argument("--expanded", action="store_true", help="include non-weapon effects and export their source inventory")
     args = parser.parse_args()
 
     config, roots = load_config(WORKSPACE / "config.local.json")
@@ -179,8 +245,21 @@ def main():
     events, skipped = collect(pc, ps5, args.ps5_library, destination)
     if not events:
         parser.exit(2, "No verified weapon events found.\n")
-    write_report(destination, "weapon-haptics.json", lambda f: json.dump({"events": events}, f, indent=2))
-    write_report(destination, "coverage.json", lambda f: json.dump(skipped, f, indent=2))
+    name = "weapon-haptics"
+    if args.expanded:
+        def select(path):
+            return TABLE.fullmatch(path) or EVENT_TABLE.fullmatch(path) or HD_STREAM.fullmatch(path)
+
+        pc = ArchiveAssets(WORKSPACE / "artifacts/pak/candidates.csv", roots["pc"], PC_ARCHIVE, PakFile, select)
+        ps5 = ArchiveAssets(WORKSPACE / "artifacts/pak-ps5/candidates.csv", roots["ps5"], PS5_ARCHIVE, PakFile, select)
+        additional, unresolved, assets = collect_common(pc, ps5, args.ps5_library, destination)
+        events.extend(additional)
+        skipped.extend(unresolved)
+        name = "expanded-haptics"
+        write_report(destination, "expanded-sources.json", lambda f: json.dump(assets, f, indent=2))
+    write_report(destination, f"{name}.json", lambda f: json.dump({"events": events}, f, indent=2))
+    write_report(destination, f"{name}-coverage.json" if args.expanded else "coverage.json",
+                 lambda f: json.dump(skipped, f, indent=2))
     print(f"{len(events)} events in {destination}; {len(skipped)} skipped entries")
 
 

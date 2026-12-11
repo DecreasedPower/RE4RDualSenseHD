@@ -30,7 +30,8 @@ static class WeaponBank
         var effects = new Dictionary<string, WeaponEffect>(StringComparer.Ordinal);
         foreach (var row in manifest.Events)
         {
-            if (row?.Command is null || !Regex.IsMatch(row.Command, @"\Awp[0-9]{4}-[0-9a-f]{8}\z") ||
+            if (row?.Command is null || !Regex.IsMatch(row.Command, @"\A(?:wp[0-9]{4}|event)-[0-9a-f]{8}\z") ||
+                (row.Shot && row.Command.StartsWith("event-", StringComparison.Ordinal)) ||
                 row.Clips is not { Length: > 0 and <= 8 })
                 throw new InvalidDataException("Invalid weapon haptics event.");
 
